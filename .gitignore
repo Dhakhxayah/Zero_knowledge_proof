@@ -1,0 +1,7 @@
+node_modules/
+*.log
+*.r1cs
+*.sym
+*.ptau
+*.zkey
+witness.wtns

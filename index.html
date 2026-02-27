@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+   <title>ZK Age Verification Demo</title>
+   <style>
+       body {
+           font-family: Arial;
+           text-align: center;
+           margin-top: 80px;
+           background-color: #f4f6f8;
+       }
+       input, button {
+           padding: 10px;
+           font-size: 16px;
+           margin: 10px;
+       }
+       #log {
+           width: 60%;
+           margin: 20px auto;
+           text-align: left;
+           background: white;
+           padding: 20px;
+           border-radius: 10px;
+           box-shadow: 0 0 10px rgba(0,0,0,0.1);
+           font-family: monospace;
+           white-space: pre-wrap;
+       }
+   </style>
+</head>
+<body>
+
+
+<h2>Zero Knowledge Age Verification</h2>
+
+
+<input type="number" id="ageInput" placeholder="Enter your age" />
+<br>
+<button onclick="generateProof()">Generate & Verify Proof</button>
+
+
+<div id="log"></div>
+
+
+<script src="https://unpkg.com/snarkjs@latest/build/snarkjs.min.js"></script>
+
+
+<script>
+async function generateProof() {
+
+
+   const age = Number(document.getElementById("ageInput").value);
+   const logBox = document.getElementById("log");
+   logBox.innerText = "";
+
+
+   try {
+       log("🔹 Step 1: Generating Witness...");
+       await delay(500);
+
+
+       const start = performance.now();
+
+
+       const { proof, publicSignals } = await snarkjs.groth16.fullProve(
+           { age: age },
+           "age_js/age.wasm",
+           "age_final.zkey"
+       );
+
+
+       log("✅ Witness Generated");
+       await delay(300);
+
+
+       log("🔹 Step 2: Generating Groth16 Proof...");
+       await delay(300);
+
+
+       log("✅ Proof Generated");
+       await delay(300);
+
+
+       log("🔹 Step 3: Verifying Proof...");
+       await delay(300);
+
+
+       const vKey = await fetch("verification_key.json")
+           .then(res => res.json());
+
+
+       const verified = await snarkjs.groth16.verify(
+           vKey,
+           publicSignals,
+           proof
+       );
+
+
+       const end = performance.now();
+       const timeTaken = (end - start).toFixed(2);
+
+
+       log("✅ Verification Complete");
+       log("--------------------------------------------------");
+       log("Public Signals: " + JSON.stringify(publicSignals));
+       log("Verification Result: " + (verified ? "VALID ✅" : "INVALID ❌"));
+       log("Time Taken: " + timeTaken + " ms");
+
+
+       log("--------------------------------------------------");
+       log("Proof (truncated):");
+       log(JSON.stringify(proof, null, 2).substring(0, 500) + "...");
+
+
+   } catch(err) {
+       log("❌ Error: " + err.message);
+   }
+}
+
+
+function log(message) {
+   document.getElementById("log").innerText += message + "\n";
+}
+
+
+function delay(ms) {
+   return new Promise(resolve => setTimeout(resolve, ms));
+}
+</script>
+
+
+</body>
+</html>
